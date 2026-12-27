@@ -1,41 +1,22 @@
-# Nightz Booking Skill for OpenClaw
+# Nightz booking skill
 
-Book nights at Nightz properties on Base through your AI agent.
+Lets an AI agent book a stay at Casa Akaw (La Saladita, Mexico) for a person: check dates, get the price, pay and confirm.
 
-## What is Nightz?
+Two ways to pay:
 
-1 token = 1 night at a specific property. Buy at the launch price → hold your dates → burn → stay confirmed. On Base (Coinbase L2).
+- **The agent pays** in USDC from its own wallet on Base, after the person approves the total.
+- **The person pays** on nightz.co, through a link with the stay already filled in. Card payment is not available yet.
 
-## What this skill does
+## Use it
 
-Install this skill and your OpenClaw agent can:
-- Browse available properties
-- Check real-time pricing & availability
-- Buy night tokens from launchpad
-- Hold dates, burn tokens and confirm the booking
-- Query your reservations (wallet-signed)
-- Track affiliate commissions across sales
+Tell your agent:
 
-## Install
-
-```bash
-clawhub install nightz-booking
+```
+Read https://www.nightz.co/skill.md and book me a stay at Casa Akaw. Ask me before you pay.
 ```
 
-Or copy the `SKILL.md` and `references/` folder into your OpenClaw `skills/nightz-booking/` directory.
+Or copy `SKILL.md` into your agent's skills folder, inside `nightz-booking/`.
 
-## Links
+The skill never needs card details, private keys or an API key. Response examples are in [references](references/api-response-examples.md).
 
-- **App:** [nightz.co](https://nightz.co)
-- **NZAKAW (Casa Akaw):** `0x1D0b7B031f12F7171aa6b1D92684Fa3d899b3846`
-- **NZTULUM (Tulum Penthouse):** `0x2Aaa8a37F9FD792EFcb243579850d9A88DF3ca1b`
-- **API:** `nightz-api.onrender.com`
-
-## Properties
-
-- **Casa Akaw**, La Saladita, Mexico. Surf, private pool, beachfront. $80/night launch price.
-- **Tulum Penthouse**, Tulum, Mexico. Rooftop terrace, jungle views. $130/night launch price.
-
-## License
-
-MIT
+MIT license.

@@ -1,110 +1,82 @@
 ---
 name: nightz-booking
-description: Book nights at Nightz properties on Base. Use when a user wants to browse Nightz properties (Casa Akaw in La Saladita, Tulum Penthouse), check availability, buy night tokens from a launch sale, burn tokens to book dates, check balances or bookings, or manage affiliate referrals.
+description: Book a stay at a Nightz property (Casa Akaw, La Saladita, Mexico) for a person, from choosing dates to the confirmed reservation. Use when someone wants to see free dates or prices at Casa Akaw, reserve nights, pay with the agent's own crypto wallet or have the person pay, or check an existing Nightz booking.
 ---
 
-## When to Use / When NOT to Use
+# Book a Nightz stay for a person
 
-**Use when:**
-- User wants to browse Nightz properties (Casa Akaw, Tulum Penthouse)
-- Checking availability for specific dates
-- Buying nights from a property's launch sale
-- Making a reservation (hold dates → burn tokens → confirm)
-- Checking token balance, sale status or bookings
-- Affiliate/referral questions
+One token is one night at one property. To stay, you hold the dates, get the tokens you are missing, redeem ("burn") them and confirm. Redeemed nights cannot be cancelled or refunded.
 
-**Don't use when:**
-- General real estate or other vacation rentals
-- Price speculation or investment advice. Nights are for stays, not an investment product.
+- API: `https://nightz-api.onrender.com` (no API key)
+- Site: `https://www.nightz.co`
+- Network: Base, chain ID 8453
 
-# Nightz Booking
+If the API does not answer or returns 503, bookings are closed. Tell the person and stop. Do not buy nights in the meantime.
 
-1 token = 1 night at one specific property. Buy at the fixed launch price → hold dates → burn → booking confirmed. Tokens are transferable; Casa Akaw also has a small Uniswap V3 pool.
+## Rules
 
-## Properties (Base, chainId 8453)
+1. **Ask the person before paying and before burning.** Show property, dates, nights, guests, guest name, email and total in USDC. One clear yes can cover both, if it names that total. If the total goes up, ask again.
+2. **Never ask for, accept or type card details, private keys or seed phrases.** If the person wants to pay, send them the link in step 3A.
+3. **Hold before you pay. Never burn without a live hold.**
+4. **Never burn twice for one stay.** If confirming fails, retry with the same transaction hash.
+5. Use the addresses in this file. If the API returns a different token, sale or USDC address, stop and tell the person.
+6. Nights are for staying. Do not present them as an investment or promise a resale price.
 
-| | Casa Akaw | Tulum Penthouse |
-|---|---|---|
-| Location | La Saladita, Guerrero, Mexico | Selva Norte, Tulum, Mexico |
-| `propertyCode` (booking API) | `TULUM03` (legacy code) | `TULUM_PENTHOUSE` |
-| Token | NZAKAW `0x1D0b7B031f12F7171aa6b1D92684Fa3d899b3846` | NZTULUM `0x2Aaa8a37F9FD792EFcb243579850d9A88DF3ca1b` |
-| Launch sale (V2) | `0x40f26130b66C643EaCb1870fDE5c03185c75459d` | `0x51444B7ca8303D4F12D1531b3fe2F834774799c1` |
-| Launch price | $80 USDC / night | $130 USDC / night |
-| Uniswap V3 | NZAKAW/USDC pool `0xa652F17734B88B79aD2a36D53bb0E427992f88Eb` (1%) | No pool yet |
+## 1. Ask what is missing
 
-**USDC (Base):** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` (6 decimals)
-**Token decimals:** 2 → 1 night = 100 raw units
-**Affiliate:** 8% of USDC paid in `buy()` (800 bps), per sale contract
+Arrival and departure dates, number of guests (1 or 2), full name as on the guest's ID, email, and who pays: the person or you, from your own wallet.
 
-Always read live values (`costFor`, `totalSold`, `paused`) instead of trusting this table.
+Minimum two nights. Arrival is tomorrow or later. Check-in 15:00, check-out 11:00. ID is required, and a security deposit may be requested on arrival.
 
-## Launch Sale ABI (key functions)
+Occupied dates, if you need to suggest others (up to 550 days):
 
-```json
-[
-  "function buy(uint256 amount, address referrer) external",
-  "function claimReferral() external",
-  "function currentPrice() view returns (uint256)",
-  "function totalSold() view returns (uint256)",
-  "function maxSupply() view returns (uint256)",
-  "function costFor(uint256 amount) view returns (uint256)",
-  "function paused() view returns (bool)",
-  "function referralBps() view returns (uint256)",
-  "function pendingReferral(address) view returns (uint256)",
-  "function referrerOf(address) view returns (address)"
-]
+```
+GET /availability/calendar?property=TULUM03&from=2027-04-01&to=2027-05-01
 ```
 
-## Token ABI (key functions)
+`busy` ranges include the first date and exclude the last. `TULUM03` is Casa Akaw's internal code, kept for old records.
 
-```json
-[
-  "function balanceOf(address) view returns (uint256)",
-  "function decimals() view returns (uint8)",
-  "function burn(uint256 amount) external",
-  "function transfer(address to, uint256 amount) returns (bool)"
-]
+## 2. Get a quote
+
+```
+GET /agent/quote?property=akaw&from=2027-04-10&to=2027-04-13&guests=2&wallet=0xYOURS
 ```
 
-## Functions
+Leave out `wallet` if the person pays. The quote reads live prices from Base and moves nothing. It returns `available`, `nightsToBuy`, `costUsdc` and two `options`. When an option has `ready: false`, tell the person what `blockers` says.
 
-### 1. Check Sale Status
-Read `totalSold()`, `maxSupply()`, `currentPrice()`, `paused()` on the property's sale contract.
-- Remaining nights = (maxSupply − totalSold) / 100
-- Price = currentPrice() / 1e6 USD
+## 3A. The person pays
 
-### 2. Buy Nights
-1. `amount = nights × 100`; get cost with `sale.costFor(amount)`
-2. `usdc.approve(sale, cost)` (exact amount only)
-3. `sale.buy(amount, referrer)`, `referrer = address(0)` if none
-4. The first referrer is locked per buyer, per sale. Self-referral earns nothing.
+Send them `options.personPays.url`. It opens Nightz with the dates and guests filled in. They add their details and pay there.
 
-### 3. Check Balance
-`token.balanceOf(wallet) / 100` = nights held for that property.
+Today they can pay with a crypto wallet. **Card payment is not available yet**: `methods.card` turns `true` when it is. You cannot see the result from here, so ask them to tell you when the confirmation arrives.
 
-### 4. Book Dates (hold → burn → confirm)
+## 3B. You pay from your own wallet
 
-**Never burn before a hold exists.** Burns are irreversible and there is no on-chain refund.
+You need a wallet on Base that signs messages the standard way (EIP-191). Smart contract wallets do not work yet. It needs USDC for the nights and a little ETH for network fees.
 
-1. **Availability**: `GET /availability?property=TULUM03&from=YYYY-MM-DD&to=YYYY-MM-DD` → `{ available: true|false }`
-2. **Hold**: wallet-sign and `POST /reservation-holds` with exactly:
-   ```json
-   { "property": "TULUM03", "wallet": "0x…", "from": "2027-04-10", "to": "2027-04-13", "nights": 3, "name": "Guest Name", "email": "guest@example.com" }
-   ```
-   → `{ "id": "<holdId>", "expiresAt": "…" }`. The hold lasts 30 minutes and checks the wallet's token balance.
-3. **Burn**: `token.burn(nights × 100)` from the same wallet while the hold is active. Wait for 2 confirmations.
-4. **Confirm**: wallet-sign and `POST /reservations` with the same seven fields plus `holdId` and `txHash`. The server verifies the burn on-chain (chain 8453, same wallet, exact amount, correct token, inside the hold window).
-5. If confirmation fails, **retry with the same txHash**. Never burn again for the same stay.
+After the person says yes, follow `options.agentWallet.steps` in order. The hold lasts 30 minutes, so have everything ready first.
 
-Rules: minimum 2 nights, check-in from tomorrow, checkout date excluded, check-in 15:00 / check-out 11:00. ID and a security deposit may be requested on arrival.
+| Step | What you do |
+|---|---|
+| `hold` | Sign and POST the booking details. Keep `id` and `expiresAt`. |
+| `approve` | Send the transaction. It allows the exact cost, no more. |
+| `buy` | Send the transaction. |
+| `burn` | Send it only if the hold has more than 2 minutes left. Save the hash as soon as you have it. Wait for 2 confirmations. |
+| `confirm` | Sign and POST the same details plus `holdId` and `txHash`. |
 
-### 5. Wallet Authorization (EIP-191)
+`approve` and `buy` only appear when you are missing nights. Wait for each transaction to succeed before the next one. Transaction steps give you `to`, `data` and `value`, ready to send. Check that `to` is one of these:
 
-Booking writes and private reads need a wallet signature (externally owned wallets only; EIP-1271 not supported). Headers:
-- `X-Wallet-Issued-At`: 13-digit ms timestamp (valid 5 minutes)
-- `X-Wallet-Signature`: `signMessage` result
+| Contract | Address |
+|---|---|
+| USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+| Casa Akaw sale | `0x40f26130b66C643EaCb1870fDE5c03185c75459d` |
+| Casa Akaw token | `0x1D0b7B031f12F7171aa6b1D92684Fa3d899b3846` |
 
-Exact message (lowercase wallet; payload = JSON with keys sorted alphabetically):
+USDC has 6 decimals. The token has 2, so one night is 100 units.
+
+### Sign a request
+
+Every `request` step has a `sign` action. Sign this exact text with `signMessage`. The wallet is lowercase and the payload is the full JSON body with its keys in alphabetical order.
 
 ```
 Nightz wallet authorization
@@ -113,35 +85,36 @@ Chain: 8453
 Action: reservations.hold
 Wallet: 0xabc…
 Issued at: 1767225600000
-Payload: {"email":"…","from":"…","name":"…","nights":3,"property":"TULUM03","to":"…","wallet":"0x…"}
+Payload: {"email":"…","from":"2027-04-10","guests":2,"name":"…","nights":3,"property":"TULUM03","to":"2027-04-13","wallet":"0xabc…"}
 ```
 
-Actions: `reservations.hold`, `reservations.create` (payload = the full request body), `reservations.read` (payload = `{"wallet":"0x…lowercase"}`).
+```js
+async function signed(wallet, action, body) {
+  const issuedAt = String(Date.now());
+  const payload = JSON.stringify(Object.fromEntries(Object.keys(body).sort().map((k) => [k, body[k]])));
+  const message = `Nightz wallet authorization\nDomain: nightz.co\nChain: 8453\nAction: ${action}\nWallet: ${body.wallet}\nIssued at: ${issuedAt}\nPayload: ${payload}`;
+  return {
+    "Content-Type": "application/json",
+    "X-Wallet-Issued-At": issuedAt,
+    "X-Wallet-Signature": await wallet.signMessage(message),
+  };
+}
+```
 
-### 6. Affiliate / Referral
-- Share `https://nightz.co?ref=0xAFFILIATE` or a registered `/r/CODE` link
-- Commissions accrue per sale contract; check `pendingReferral(address)` on each and call `claimReferral()` where > 0
-- Commissions come only from launch-sale purchases, not from bookings
+A signature lasts five minutes. Use the same `name`, `email`, dates and guests in `hold` and `confirm`.
 
-## API
+## 4. Tell the person
 
-- **Base URL:** `https://nightz-api.onrender.com`
-- Booking endpoints (`/availability`, `/reservation-holds`, `/reservations`) use wallet signatures, no API key.
-- Agent endpoints under `/agent` need header `X-Agent-Key: <key>` (request access via nightz.co).
+The booking is done only when `POST /reservations` returns an `id` with `status: "Confirmed"`. Give them the booking ID, dates, guest name, amount paid and the burn transaction link: `https://basescan.org/tx/HASH`. Nightz also emails the guest.
 
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | /agent/info | How the system works |
-| GET | /agent/properties | List properties (with `propertyCode`, token, sale) |
-| GET | /agent/properties/:id | `akaw` or `tulum` |
-| GET | /agent/properties/:id/availability?from=&to= | Available dates in a range |
-| GET | /agent/bookings/:wallet | Reservations (also needs wallet signature) |
-| GET | /agent/affiliate/:address | Pending commission across both sales |
-| GET | /availability?property=&from=&to= | Is a date range free |
-| POST | /reservation-holds | Hold dates for 30 minutes |
-| POST | /reservations | Confirm after burn |
+To look up bookings later, sign `{"wallet":"0x…"}` with the action `reservations.read` and call `GET /agent/bookings/0x…` with the same headers.
 
-`POST /agent/book` was retired (410). Use the hold → burn → confirm flow.
+## If something fails
 
-## For More Details
-See [references/api-response-examples.md](references/api-response-examples.md) for response schemas.
+| What happened | What to do |
+|---|---|
+| 409 on `hold` | The dates were taken, or this wallet already holds other dates. Offer new dates or wait 30 minutes. |
+| 429 | Too many tries. Wait an hour. |
+| You bought, but the hold ran out before the burn | The nights are still in your wallet. Get a new quote and hold again. |
+| You burned and `confirm` returns 503 | Wait a minute and retry with the same `txHash`. |
+| You burned and `confirm` returns 409 | Do not burn again. Give the person the transaction hash and the exact error so Nightz can fix it by hand. |
