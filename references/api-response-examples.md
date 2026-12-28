@@ -14,13 +14,15 @@ Shortened. Read live values from the API, not from this file.
   "available": true,
   "nightsOwned": 0,
   "nightsToBuy": 3,
+  "purchases": [{ "from": "first-sale", "nights": 3, "costUsdc": "240.0" }],
   "costUsdc": "240.0",
+  "maxCostUsdc": "240.0",
   "sale": { "open": true, "nightsLeft": 1000 },
   "options": {
     "agentWallet": {
       "ready": true,
       "blockers": [],
-      "askPersonBefore": ["buy", "burn"],
+      "askPersonBefore": ["buy", "buy-market", "burn"],
       "steps": [
         { "type": "request", "name": "hold", "method": "POST", "url": "https://nightz-api.onrender.com/reservation-holds", "sign": "reservations.hold", "body": { "…": "…" } },
         { "type": "transaction", "name": "approve", "chainId": 8453, "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "data": "0x…", "value": "0" },

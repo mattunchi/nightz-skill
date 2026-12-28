@@ -2,6 +2,8 @@
 
 Lets an AI agent book a stay at Casa Akaw (La Saladita, Mexico) for a person: check dates, get the price, pay and confirm.
 
+**Status: demonstration.** Bookings are closed and nightz.co runs with simulated prices, payments and stays. Agents cannot book yet. Try the simulated process at https://www.nightz.co/agents.
+
 Two ways to pay:
 
 - **The agent pays** in USDC from its own wallet on Base, after the person approves the total.
