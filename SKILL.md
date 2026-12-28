@@ -5,6 +5,8 @@ description: Book a stay at a Nightz property (Casa Akaw, La Saladita, Mexico) f
 
 # Book a Nightz stay for a person
 
+> **Status, December 2026: Nightz is running as a demonstration.** The booking API is closed and everything on the site is simulated: prices, payments and stays. Do not send any transaction and do not buy nights anywhere, including Uniswap. Tell the person that agents cannot book yet, and that they can try the simulated process at https://www.nightz.co/agents.
+
 One token is one night at one property. To stay, you hold the dates, get the tokens you are missing, redeem ("burn") them and confirm. Redeemed nights cannot be cancelled or refunded.
 
 - API: `https://nightz-api.onrender.com` (no API key)
@@ -15,7 +17,7 @@ If the API does not answer or returns 503, bookings are closed. Tell the person 
 
 ## Rules
 
-1. **Ask the person before paying and before burning.** Show property, dates, nights, guests, guest name, email and total in USDC. One clear yes can cover both, if it names that total. If the total goes up, ask again.
+1. **Ask the person before paying and before burning.** Show property, dates, nights, guests, guest name, email and total in USDC (`maxCostUsdc`). One clear yes can cover both, if it names that total. If the total goes up, ask again.
 2. **Never ask for, accept or type card details, private keys or seed phrases.** If the person wants to pay, send them the link in step 3A.
 3. **Hold before you pay. Never burn without a live hold.**
 4. **Never burn twice for one stay.** If confirming fails, retry with the same transaction hash.
@@ -42,13 +44,15 @@ GET /availability/calendar?property=TULUM03&from=2027-04-01&to=2027-05-01
 GET /agent/quote?property=akaw&from=2027-04-10&to=2027-04-13&guests=2&wallet=0xYOURS
 ```
 
-Leave out `wallet` if the person pays. The quote reads live prices from Base and moves nothing. It returns `available`, `nightsToBuy`, `costUsdc` and two `options`. When an option has `ready: false`, tell the person what `blockers` says.
+Leave out `wallet` if the person pays. The quote reads live prices from Base and moves nothing. It returns `available`, `nightsToBuy`, `purchases`, `costUsdc`, `maxCostUsdc` (the most you can end up paying if the market moves) and two `options`. Missing nights always come from the first sale while it has any left, at a fixed price. Only when it runs out do they come from the market (Uniswap), where the price moves. If the quote says there is nothing to buy, do not look for nights elsewhere on your own.
+
+When an option has `ready: false`, tell the person what `blockers` says.
 
 ## 3A. The person pays
 
 Send them `options.personPays.url`. It opens Nightz with the dates and guests filled in. They add their details and pay there.
 
-Today they can pay with a crypto wallet. **Card payment is not available yet**: `methods.card` turns `true` when it is. You cannot see the result from here, so ask them to tell you when the confirmation arrives.
+They can book as a guest, sign in with their email, or connect a wallet. They can pay with a crypto wallet. **Real card payment is not available yet**: `methods.card` turns `true` when it is. You cannot see the result from here, so ask them to tell you when the confirmation arrives.
 
 ## 3B. You pay from your own wallet
 
@@ -59,17 +63,18 @@ After the person says yes, follow `options.agentWallet.steps` in order. The hold
 | Step | What you do |
 |---|---|
 | `hold` | Sign and POST the booking details. Keep `id` and `expiresAt`. |
-| `approve` | Send the transaction. It allows the exact cost, no more. |
-| `buy` | Send the transaction. |
+| `approve`, `buy` | First sale. Send both transactions. They allow and take the exact cost. |
+| `approve-market`, `buy-market` | Market. Send both within 20 minutes of the quote. They never take more than the step says. |
 | `burn` | Send it only if the hold has more than 2 minutes left. Save the hash as soon as you have it. Wait for 2 confirmations. |
 | `confirm` | Sign and POST the same details plus `holdId` and `txHash`. |
 
-`approve` and `buy` only appear when you are missing nights. Wait for each transaction to succeed before the next one. Transaction steps give you `to`, `data` and `value`, ready to send. Check that `to` is one of these:
+The `approve` and `buy` steps only appear when you are missing nights, and the market ones only when the first sale cannot cover them. If a purchase fails or expires, get a new quote: it counts the nights you already have. Wait for each transaction to succeed before the next one. Transaction steps give you `to`, `data` and `value`, ready to send. Check that `to` is one of these:
 
 | Contract | Address |
 |---|---|
 | USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 | Casa Akaw sale | `0x40f26130b66C643EaCb1870fDE5c03185c75459d` |
+| Uniswap router (market) | `0x2626664c2603336E57B271c5C0b26F421741e481` |
 | Casa Akaw token | `0x1D0b7B031f12F7171aa6b1D92684Fa3d899b3846` |
 
 USDC has 6 decimals. The token has 2, so one night is 100 units.
