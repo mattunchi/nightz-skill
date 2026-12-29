@@ -26,6 +26,8 @@ If the API does not answer or returns 503, bookings are closed. Tell the person 
 
 ## 1. Ask what is missing
 
+One night covers one night in a Single Surf Shack for up to 2 guests: queen bed, private bathroom and terrace, ceiling fan, no air conditioning. Tell the person before they pay.
+
 Arrival and departure dates, number of guests (1 or 2), full name as on the guest's ID, email, and who pays: the person or you, from your own wallet.
 
 Minimum two nights. Arrival is tomorrow or later. Check-in 15:00, check-out 11:00. ID is required, and a security deposit may be requested on arrival.
